@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Machine Apps</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header><div class="header-inner">
+  <h1>Machine Apps</h1>
+  <span id="freshness" role="status">Loading...</span>
+  <button class="refresh-button" id="refresh" type="button" title="Reload the page and reconnect live updates">Refresh</button>
+</div></header>
+<main>
+  <nav class="tabs" role="tablist" aria-label="Show">
+    <button class="tab" id="tab-machines" type="button" role="tab" data-tab="machines" aria-selected="true">Machines</button>
+    <button class="tab" id="tab-external" type="button" role="tab" data-tab="external" aria-selected="false">External<span class="tab-count" id="external-count" hidden></span></button>
+  </nav>
+  <div id="machines-only">
+    <div class="picker-wrap"><machine-picker id="machines" label="Machine" steppers></machine-picker></div>
+    <div class="notice" id="notice" hidden></div>
+  </div>
+  <div id="external-only" hidden>
+    <form class="paste" id="paste-form" autocomplete="off">
+      <input id="paste-input" type="text" inputmode="url" placeholder="Paste a Studio link" aria-label="Paste a Studio link" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="add-button" type="submit">Add</button>
+    </form>
+    <div class="notice" id="external-notice" hidden></div>
+  </div>
+  <div class="search"><input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></div>
+  <div class="count-row">
+    <span class="count" id="count"></span>
+    <span class="count-actions">
+      <button class="text-button small" id="toggle-system" type="button"></button>
+      <button class="text-button small" id="copy-all" type="button">Copy all</button>
+    </span>
+  </div>
+  <div id="rows" role="list"></div>
+  <div class="empty" id="empty" hidden></div>
+  <footer><a id="raw-link" href="#" target="_blank" rel="noopener">View raw app list</a><span class="keys" id="keys">/ search · ↑↓ pick · Enter copy · O open · T new tab · ←→ or M machine · E external</span></footer>
+</main>
+<dialog id="qr-dialog" aria-labelledby="qr-title">
+  <div class="qr-card">
+    <h2 id="qr-title"></h2>
+    <p class="qr-sub">Scan with a phone camera to open this link</p>
+    <div class="qr-code" id="qr-code" role="img"></div>
+    <p class="qr-link" id="qr-link"></p>
+    <p class="qr-warn" id="qr-warn" hidden>Not shared yet: this link only opens inside the workspace, so a phone cannot open it.</p>
+    <div class="qr-actions">
+      <button class="qr-copy" id="qr-copy" type="button">Copy link</button>
+      <button class="qr-close" id="qr-close" type="button" autofocus>Close</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/assets/machine-picker.js"></script>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/app.js" defer></script>
+__SHELL__
+</body>
+</html>

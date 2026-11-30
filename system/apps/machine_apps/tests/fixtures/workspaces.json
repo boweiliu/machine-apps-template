@@ -1,0 +1,22 @@
+{
+  "workspaces": [
+    {
+      "agent_id": "agent-self",
+      "name": "alpha",
+      "host_state": "RUNNING"
+    },
+    {
+      "agent_id": "agent-remote",
+      "name": "beta",
+      "host_state": "RUNNING"
+    },
+    {
+      "agent_id": "agent-stopped",
+      "name": "sleeping",
+      "host_state": "STOPPED"
+    },
+    {
+      "name": "incomplete"
+    }
+  ]
+}

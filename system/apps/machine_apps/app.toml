@@ -1,0 +1,15 @@
+name = "machine-apps"
+display_name = "Machine Apps"
+icon = "icon.svg"
+priority = "user"
+program = "machine-apps"
+# false: the app keeps every machine's app list warm in the background (it
+# polls this machine and holds secure links to the others), which a stop would
+# lose; the next open would then wait on reconnecting instead of painting at once.
+stop_when_no_windows = false
+
+# How update-app boots a throwaway preview of this app: on a free port, over a
+# scratch copy of its data (see .agents/skills/update-app/scripts/preview_app.py).
+[preview]
+env = {MACHINE_APPS_PORT = "{port:main}", MACHINE_APPS_HOST = "{host}", MACHINE_APPS_DATA_DIR = "{copy:data}"}
+copies = {data = "data/.apps/machine-apps"}

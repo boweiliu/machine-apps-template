@@ -1,0 +1,81 @@
+# Machine-readable manifest for this template. The sibling
+# template.md holds the prose, the Requirements list, and the two
+# append-only history logs; this file is authoritative for everything
+# below. Both are generated together -- validate_template.py fails if
+# they disagree.
+format = "v2"
+
+[template]
+slug = "machine-apps"
+title = "Machine Apps"
+description = "Index every app across your Imbue Studio workspaces, save external shared links, and open, copy, or scan QR codes from your phone or desktop."
+thumbnail = "template.svg"
+version = "v1"
+
+# How this template is DERIVED from the workspace it came from. An
+# update re-runs this recipe rather than diffing two repos, which is what
+# keeps an exclusion excluded even though the thing still exists upstream.
+[recipe]
+include = ["system/apps/machine_apps", "system/supervisord.conf.d/machine-apps.conf"]
+data_include = []
+exclude = [
+    "data/.apps/machine-apps (runtime state, cached inventories, saved external links, and SSH keys)",
+    "deploy/ and deploy-specific tests (publisher's private auto-sync and GitHub sign-in renewal scripts)",
+    "Other custom apps, personal memories, and workspace runtime data",
+]
+modification_rules = [
+    "Stage a clean standalone copy of Machine Apps under system/apps/machine_apps anchored to source commit 46031139600722821e531a60bf5b67a23eaa1c46, with its own uv.lock and standalone supervisord drop-in at system/supervisord.conf.d/machine-apps.conf on port 8513.",
+    "Exclude private auto-sync deploy scripts and their tests; add a standalone conftest.py providing the Fortress module_browser fixture so tests run from the app's own project environment.",
+    "Replace all publisher-specific machine names, sample shared URLs, and personal labels in comments, docs, and test fixtures with synthetic placeholder names and addresses.",
+    "Document vendored qrcode-generator (MIT) third-party attribution in the app README.",
+]
+
+# Everything an adopter must deal with before this is really theirs.
+# One list -- but each entry's KIND says how it is handled, because the
+# two are handled at different times by different mechanisms:
+#
+#   permission / secret / llm = ACTIVATION. The adopting agent acts on
+#   these FIRST and BY ITSELF, initiating each latchkey permission
+#   request and each secret request before asking the user anything.
+#   Every one of them must have a matching requires_ line in template.md
+#   and vice versa -- the validator checks that, because an adopter once
+#   never got prompted for a permission the app needed.
+#
+#   The [[requirements.secret]] entries below were AGGREGATED from the
+#   included apps' app.toml [[secrets]] and skills' SKILL.md secrets:
+#   declarations, plus every data/.secrets/<file>.env the included
+#   mcp-servers.json and supervisord programs run under. Fix a wrong one
+#   at its declaration, not here.
+#
+#   adaptation = worked through INTERACTIVELY with the user afterwards.
+#   Prose on both sides, so it is not cross-checked.
+#
+[requirements]
+
+[[requirements.permission]]
+scope = "latchkey-self"
+permission = "minds-workspaces-read"
+note = "List your running Imbue Studio workspaces. Request via type=workspace with payload.permissions=[\"minds-workspaces-read\"] and target_workspace_id=null; local-only use works without this grant."
+
+[[requirements.permission]]
+scope = "latchkey-self"
+permission = "minds-workspaces-ssh"
+note = "Open a read-only SSH tunnel to each remote workspace's shell port (8000) to read its app inventory. Request per target workspace via type=workspace with payload.permissions=[\"minds-workspaces-ssh\"] and target_workspace_id set to that workspace's agent_id (or null for all workspaces)."
+
+[[requirements.adaptation]]
+summary = "The app listens on port 8513"
+resolution = "If 8513 is taken in the adopting workspace, pick a free port and update --url in system/supervisord.conf.d/machine-apps.conf and PORT (or MACHINE_APPS_PORT) in system/apps/machine_apps/src/machine_apps/runner.py"
+
+[[requirements.adaptation]]
+summary = "Unshared apps cannot be opened from a phone or external browser"
+resolution = "Enable sharing on each workspace whose apps you want to reach outside the workspace; Machine Apps flags unshared apps automatically"
+
+# What the included code needs INSTALLED. apt takes bare names: versions
+# are a function of the apt snapshot timestamp, so replaying names at the
+# adopter's timestamp yields versions consistent with the rest of their
+# environment. The other sources are not snapshot-pinned, so for them the
+# recorded version IS the pin (name = version).
+#
+[environment]
+apt = ["openssh-client"]
+env_d_units = []

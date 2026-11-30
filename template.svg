@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160" fill="none">
+  <rect width="240" height="160" rx="14" fill="#F1ECE4"/>
+  <rect x="14" y="10" width="212" height="140" rx="12" fill="#FAF8F5" stroke="#DED9D1" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <rect x="14" y="10" width="212" height="24" rx="12" fill="#FAF8F5"/>
+  <path d="M14 34 H226" stroke="#DED9D1" stroke-width="1"/>
+  <text x="26" y="25.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#1D1B19">Machine Apps</text>
+  <circle cx="195" cy="22" r="2.7" fill="#54805B"/>
+  <text x="201" y="25" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.2" fill="#625C55">Live</text>
+
+  <!-- Tabs -->
+  <rect x="24" y="40" width="93" height="16" rx="5" fill="#492222"/>
+  <text x="70.5" y="50.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.5" font-weight="600" fill="#FFFFFF">Machines</text>
+  <rect x="123" y="40" width="93" height="16" rx="5" fill="#FFFFFF" stroke="#DED9D1" stroke-width="1"/>
+  <text x="169.5" y="50.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.5" fill="#625C55">External</text>
+
+  <!-- Machine picker row -->
+  <text x="26" y="70.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6.8" fill="#625C55">Machine</text>
+  <circle cx="66" cy="68" r="2.7" fill="#54805B"/>
+  <text x="73" y="70.8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="8.2" font-weight="600" fill="#1D1B19">work-box</text>
+  <text x="114" y="70.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6.6" fill="#8B837A">this machine</text>
+  <path d="M207 66.5 L210 69.5 L213 66.5" stroke="#625C55" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 76 H216" stroke="#DED9D1" stroke-width="0.9"/>
+
+  <!-- Row 1: Workspace -->
+  <rect x="24" y="81" width="16" height="16" rx="5" fill="#492222"/>
+  <rect x="28" y="85" width="3.5" height="3.5" rx="0.8" fill="#F5D6A0"/>
+  <rect x="32.5" y="85" width="3.5" height="3.5" rx="0.8" fill="#F5D6A0"/>
+  <rect x="28" y="89.5" width="8" height="3.2" rx="0.8" fill="#F5D6A0"/>
+  <text x="46" y="88.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.8" font-weight="600" fill="#1D1B19">Workspace</text>
+  <text x="46" y="96" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6" fill="#625C55">Your desktop</text>
+  <rect x="167" y="83" width="15" height="12" rx="3.5" fill="#FFFFFF" stroke="#DED9D1" stroke-width="0.9"/>
+  <path d="M170.5 85.5h3v3h-3zM175.5 85.5h3v3h-3zM170.5 90.5h3v3h-3zM175.5 90.5h1.3v1.3h-1.3zM177.2 92.2h1.3v1.3h-1.3z" fill="#1D1B19"/>
+  <rect x="186" y="83" width="30" height="12" rx="3.5" fill="#492222"/>
+  <text x="201" y="91.2" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6.8" fill="#FFFFFF">Copy</text>
+  <path d="M24 101 H216" stroke="#EAE4DC" stroke-width="0.8"/>
+
+  <!-- Row 2: Notes -->
+  <rect x="24" y="106" width="16" height="16" rx="5" fill="#3B5B4A"/>
+  <path d="M28.5 111 H35.5 M28.5 114 H35.5 M28.5 117 H33" stroke="#EAE6D9" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="46" y="116.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.8" font-weight="600" fill="#1D1B19">Notes</text>
+  <rect x="167" y="108" width="15" height="12" rx="3.5" fill="#FFFFFF" stroke="#DED9D1" stroke-width="0.9"/>
+  <path d="M170.5 110.5h3v3h-3zM175.5 110.5h3v3h-3zM170.5 115.5h3v3h-3zM175.5 115.5h1.3v1.3h-1.3zM177.2 117.2h1.3v1.3h-1.3z" fill="#1D1B19"/>
+  <rect x="186" y="108" width="30" height="12" rx="3.5" fill="#54805B"/>
+  <text x="201" y="116.2" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6.5" fill="#FFFFFF">Copied</text>
+  <path d="M24 126 H216" stroke="#EAE4DC" stroke-width="0.8"/>
+
+  <!-- Row 3: Files -->
+  <rect x="24" y="131" width="16" height="14" rx="4.5" fill="#7D5A3B"/>
+  <path d="M27.5 136.5 H36.5 V141.5 H27.5 Z" fill="#F5E5CC"/>
+  <text x="46" y="140.5" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="7.8" font-weight="600" fill="#1D1B19">Files</text>
+  <rect x="167" y="132" width="15" height="12" rx="3.5" fill="#FFFFFF" stroke="#DED9D1" stroke-width="0.9"/>
+  <path d="M170.5 134.5h3v3h-3zM175.5 134.5h3v3h-3zM170.5 139.5h3v3h-3zM175.5 139.5h1.3v1.3h-1.3zM177.2 141.2h1.3v1.3h-1.3z" fill="#1D1B19"/>
+  <rect x="186" y="132" width="30" height="12" rx="3.5" fill="#492222"/>
+  <text x="201" y="140.2" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="6.8" fill="#FFFFFF">Copy</text>
+</svg>
