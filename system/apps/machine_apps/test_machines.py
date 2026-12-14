@@ -11,8 +11,8 @@ from machine_apps.machines import CONNECTING, NO_ACCESS, READY, Collector, Machi
 ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 216" fill="none"><rect width="216" height="216" fill="#492222"/></svg>'
 
 
-def _inventory(*apps: dict) -> dict:
-    return {"apps": list(apps), "desktops": [], "clients": [], "workspace_name": "w", "is_preview": False}
+def _inventory(*apps: dict, workspace_name: str = "w") -> dict:
+    return {"apps": list(apps), "desktops": [], "clients": [], "workspace_name": workspace_name, "is_preview": False}
 
 
 def _app(name: str, share_url: str | None = None, **extra: object) -> dict:
@@ -52,15 +52,15 @@ def test_normalize_skips_rows_without_a_name() -> None:
 def test_record_bumps_version_only_when_the_list_changes(collector: Collector) -> None:
     machine = Machine(id="agent-self", name="here", is_self=True)
     collector.machines["here"] = machine
-    collector._record(machine, _inventory(_app("notes", "https://n/")))
+    collector._record(machine, _inventory(_app("notes", "https://n/"), workspace_name="here"))
     first = collector.version
     stamp = machine.fetched_at
     assert machine.status == READY and first > 0 and stamp
 
-    collector._record(machine, _inventory(_app("notes", "https://n/")))
+    collector._record(machine, _inventory(_app("notes", "https://n/"), workspace_name="here"))
     assert collector.version == first, "an unchanged list must not wake every open page"
 
-    collector._record(machine, _inventory(_app("notes", "https://n/"), _app("chat", "https://c/")))
+    collector._record(machine, _inventory(_app("notes", "https://n/"), _app("chat", "https://c/"), workspace_name="here"))
     assert collector.version > first
     rows, icons, names = collector.changed_since(first)
     assert [row["name"] for row in rows] == ["here"] and len(rows[0]["apps"]) == 2
@@ -70,7 +70,7 @@ def test_record_bumps_version_only_when_the_list_changes(collector: Collector) -
 def test_raw_record_keeps_untouched_inventory_and_its_source(collector: Collector) -> None:
     machine = Machine(id="agent-self", name="here", is_self=True)
     collector.machines["here"] = machine
-    inventory = _inventory(_app("notes", "https://n/", launch_paths=[{"id": "open"}]))
+    inventory = _inventory(_app("notes", "https://n/", launch_paths=[{"id": "open"}]), workspace_name="here")
     collector._record(machine, inventory)
     raw = collector.raw("here")
     assert raw is not None
@@ -117,6 +117,61 @@ def test_workspace_sync_keeps_running_machines_and_drops_stopped_ones(collector:
     assert [row["name"] for row in collector.snapshot()["machines"]] == ["here"]
 
 
+def test_this_machine_appears_even_when_studio_does_not_list_it(collector: Collector) -> None:
+    """The bug this guards: a list without this machine left the page showing someone else's apps."""
+    collector.self_name = "boat"
+    collector._sync_workspaces([
+        {"id": "agent-2", "name": "aardvark", "state": "RUNNING"},
+    ])
+    snapshot = collector.snapshot()
+    assert snapshot["self"] == "boat"
+    assert [(row["name"], row["self"]) for row in snapshot["machines"]] == [("boat", True), ("aardvark", False)]
+
+    # And an empty list, the same: this machine is still the one the page opens on.
+    collector._sync_workspaces([])
+    snapshot = collector.snapshot()
+    assert [(row["name"], row["self"]) for row in snapshot["machines"]] == [("boat", True)]
+
+
+def test_this_machine_is_named_by_its_own_shell(collector: Collector) -> None:
+    collector._sync_workspaces([
+        {"id": "agent-2", "name": "aardvark", "state": "RUNNING"},
+    ])
+    [mine] = [machine for machine in collector.machines.values() if machine.is_self]
+    assert mine.name == "This machine", "nothing has named this machine yet"
+
+    collector._record(mine, _inventory(_app("notes", "https://n/"), workspace_name="Boat Studio 2"))
+    snapshot = collector.snapshot()
+    assert snapshot["self"] == "Boat Studio 2"
+    assert [(row["name"], row["self"]) for row in snapshot["machines"]] == [("Boat Studio 2", True), ("aardvark", False)]
+    assert "This machine" not in collector.machines, "the placeholder name does not linger"
+    assert collector.raw("Boat Studio 2")["workspace_id"] == "agent-self"
+
+
+def test_its_own_shell_outranks_a_studio_name_for_this_machine(collector: Collector) -> None:
+    collector._sync_workspaces([{"id": "agent-self", "name": "old-name", "state": "RUNNING"}])
+    assert collector.self_name == "old-name"
+
+    machine = collector.machines["old-name"]
+    collector._record(machine, _inventory(_app("notes", "https://n/"), workspace_name="current-name"))
+    assert collector.self_name == "current-name"
+
+    # Studio catching up late must not undo the machine's own answer.
+    collector._sync_workspaces([{"id": "agent-self", "name": "old-name", "state": "RUNNING"}])
+    assert collector.self_name == "current-name"
+    assert [row["name"] for row in collector.snapshot()["machines"]] == ["current-name"]
+
+
+def test_another_machine_with_the_same_name_does_not_hide_this_one(collector: Collector) -> None:
+    collector._sync_workspaces([{"id": "agent-2", "name": "studio", "state": "RUNNING"}])
+    [mine] = [machine for machine in collector.machines.values() if machine.is_self]
+    collector._record(mine, _inventory(workspace_name="studio"))
+    snapshot = collector.snapshot()
+    selves = [row for row in snapshot["machines"] if row["self"]]
+    assert len(selves) == 1 and selves[0]["name"] != "studio"
+    assert any(row["name"] == "studio" and not row["self"] for row in snapshot["machines"])
+
+
 def test_studio_refusal_is_reported_as_no_access(monkeypatch: pytest.MonkeyPatch) -> None:
     class Result:
         stdout = json.dumps({"error": "Request not permitted by the user"})
@@ -134,7 +189,7 @@ def test_server_routes(collector: Collector, monkeypatch: pytest.MonkeyPatch) ->
     machine = Machine(id="agent-self", name="here", is_self=True)
     collector.machines["here"] = machine
     collector.self_name = "here"
-    collector._record(machine, _inventory(_app("notes", "https://notes-x.example.com/")))
+    collector._record(machine, _inventory(_app("notes", "https://notes-x.example.com/"), workspace_name="here"))
     client = runner.app.test_client()
 
     state = client.get("/api/state").get_json()

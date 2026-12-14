@@ -51,6 +51,8 @@ RENEW_MARGIN_SECONDS = 3600
 TUNNEL_START_SECONDS = 20
 
 READY = "ready"
+# What this machine is called until its own shell says otherwise.
+THIS_MACHINE = "This machine"
 CONNECTING = "connecting"
 NO_ACCESS = "no_access"
 OFFLINE = "offline"
@@ -294,6 +296,9 @@ class Collector:
         self.icons: dict[str, str] = {}
         self.version = 0
         self.self_name = ""
+        # Whether this machine's name came from its own shell. That answer is the one
+        # this machine can trust about itself, so Studio's list must not overwrite it.
+        self.name_from_shell = False
         self._save_timer: threading.Timer | None = None
         self._key_lock = threading.Lock()
         self._storage_lock = threading.Lock()
@@ -379,6 +384,10 @@ class Collector:
         apps, icons = normalize_apps(inventory)
         digest = hashlib.sha1(json.dumps(apps, sort_keys=True).encode()).hexdigest()
         with self.cond:
+            if machine.is_self:
+                # Its own shell says what this machine is called, so the page can name it
+                # even when Studio's workspace list does not mention this machine at all.
+                self._name_self(str(inventory.get("workspace_name") or ""))
             fresh = machine.digest != digest or machine.status != READY
             machine.fetched_at = now_iso()
             if fresh:
@@ -512,23 +521,79 @@ class Collector:
 
     def _ensure_self_without_studio(self) -> None:
         with self.cond:
-            mine = [machine for machine in self.machines.values() if machine.is_self]
-            if not mine:
-                mine = [Machine(id=self.self_id, name=self.self_name or "This machine", is_self=True)]
-                self.machines[mine[0].name] = mine[0]
-                self._bump(mine[0])
-            for machine in mine:
-                if not machine.started:
-                    self._spawn(machine)
+            mine = self._self_machine()
+            if not mine.started:
+                self._spawn(mine)
+
+    def _self_machine(self) -> Machine:
+        """This machine's row, made if nothing has named it yet. Caller holds cond."""
+        machine = next((row for row in self.machines.values() if row.is_self), None)
+        if machine is not None:
+            return machine
+        name = self._free_name(self.self_name or THIS_MACHINE)
+        machine = Machine(id=self.self_id, name=name, is_self=True)
+        self.machines[name] = machine
+        self._bump(machine)
+        return machine
+
+    def _free_name(self, wanted: str, mine: Machine | None = None) -> str:
+        """A name no other machine already answers to. Caller holds cond."""
+        name = wanted.strip() or THIS_MACHINE
+        taken = [held for held in self.machines.values() if held is not mine]
+        if all(held.name != name for held in taken):
+            return name
+        candidate = f"{name} ({THIS_MACHINE})"
+        return candidate if all(held.name != candidate for held in taken) else f"{candidate} {self.self_id}".strip()
+
+    def _name_self(self, reported: str) -> None:
+        """Give this machine the name its own shell reports. Caller holds cond.
+
+        Studio's workspace list is not always able to say what this machine is called:
+        a workspace Studio does not list here (a bottled one, or a list that has not
+        caught up) still knows its own name, and that is the name the page shows.
+        """
+        name = reported.strip()
+        machine = next((row for row in self.machines.values() if row.is_self), None)
+        if not name:
+            return
+        self.name_from_shell = True
+        if machine is None:
+            self.self_name = name
+            return
+        renamed = self._free_name(name, machine)
+        self.self_name = renamed
+        if renamed == machine.name:
+            return
+        self.machines.pop(machine.name, None)
+        machine.name = renamed
+        self.machines[renamed] = machine
+        self._bump(machine)
 
     def _sync_workspaces(self, workspaces: list[dict]) -> None:
         running = [row for row in workspaces if row["state"] == "RUNNING" or row["id"] == self.self_id]
         with self.cond:
+            # This machine is on the page whether or not Studio's list mentions it, and it
+            # is found by its id rather than by its name (a name can be shared, a rename can
+            # lag), so a list that leaves it out can never drop it.
+            mine = self._self_machine()
             for row in running:
-                if row["id"] == self.self_id:
-                    self.self_name = row["name"]
-            wanted = {row["name"]: row for row in running}
+                if row["id"] == self.self_id and not self.name_from_shell:
+                    self.self_name = str(row["name"])
+            if not self.name_from_shell and self.self_name and mine.name != self.self_name:
+                renamed = self._free_name(self.self_name, mine)
+                if renamed != mine.name:
+                    self.machines.pop(mine.name, None)
+                    mine.name = renamed
+                    self.machines[renamed] = mine
+                    self._bump(mine)
+                self.self_name = mine.name
+            wanted = {
+                row["name"]: row for row in running
+                if row["id"] != self.self_id and str(row["name"]) != mine.name
+            }
             for name in [name for name, machine in self.machines.items() if name not in wanted or machine.id != wanted[name]["id"]]:
+                if self.machines[name] is mine:
+                    continue
                 gone = self.machines.pop(name)
                 gone.stopped = True
                 gone.wake.set()
@@ -536,12 +601,13 @@ class Collector:
             for name, row in wanted.items():
                 machine = self.machines.get(name)
                 if machine is None:
-                    machine = Machine(id=row["id"], name=name, is_self=row["id"] == self.self_id)
+                    machine = Machine(id=row["id"], name=name, is_self=False)
                     self.machines[name] = machine
                     self._bump(machine)
-                machine.is_self = row["id"] == self.self_id
                 if not machine.started:
                     self._spawn(machine)
+            if not mine.started:
+                self._spawn(mine)
             self._prune_icons()
             self.cond.notify_all()
         self._save_soon()

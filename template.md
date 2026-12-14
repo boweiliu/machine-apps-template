@@ -2,7 +2,7 @@
 title: "Machine Apps"
 description: "Index every app across your Imbue Studio workspaces, save external shared links, and open, copy, or scan QR codes from your phone or desktop."
 thumbnail: "template.svg"
-version: v1
+version: v2
 format: v2
 ---
 
@@ -35,7 +35,7 @@ from the original agent onto a clean default-workspace-template base):
 
 ## Recipe
 
-This template is version `v1`. It is not a fork of the
+This template is version `v2`. It is not a fork of the
 workspace it came from -- it is DERIVED from it by a recipe: include these
 paths, leave these out, apply these published-version rules. An update re-runs
 the recipe against the current workspace and publishes the result as the next
@@ -107,6 +107,8 @@ new agent. This is the `use-template` skill's template path; in short:
 This template's changelog: what each published version changed. The PUBLISHER
 appends one entry per version (newest last); earlier entries are never rewritten.
 This is distinct from "Adaptation history" below, which is the ADOPTERS' log.
+
+### v2 (2026-12-14) -- Opens on this workspace, named by its own shell: the picker shows the `workspace_name` the app's own workspace reports, and the workspace the app runs on is never dropped from the list when Studio's workspace list leaves it out.
 
 ### v1 (2026-11-30) -- Initial public release of Machine Apps (multi-workspace app index, External saved-links tab with rename and optional mirroring, mobile QR codes, and standalone test suite).
 

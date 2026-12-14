@@ -42,13 +42,15 @@ def test_real_wire_shapes_are_parsed_without_losing_source(collector, inventory,
     collector._sync_workspaces(mm.list_workspaces())
     assert set(collector.machines) == {"alpha", "beta"}
     collector._record(collector.machines["alpha"], inventory)
+    # Its own shell calls this machine "fixture-machine", so that is its name from now on.
+    assert set(collector.machines) == {"fixture-machine", "beta"}
     apps, icons = mm.normalize_apps(inventory)
     assert [(a["name"], a["link"], a["internal"]) for a in apps] == [
         (a["name"], a.get("share_url") or f"http://{a['label']}.localhost/", bool(a.get("internal")))
         for a in inventory["apps"]
     ]
-    assert icons and collector.raw("alpha")["inventory"] == inventory
-    assert collector.raw("alpha")["source"].endswith("/api/inventory")
+    assert icons and collector.raw("fixture-machine")["inventory"] == inventory
+    assert collector.raw("fixture-machine")["source"].endswith("/api/inventory")
 
 @pytest.mark.parametrize("status", [mm.CONNECTING, mm.NO_ACCESS, mm.OFFLINE, mm.ERROR])
 def test_every_failure_preserves_apps_then_recovers(collector, inventory, status):
@@ -67,10 +69,11 @@ def test_raw_tracks_non_app_changes_without_waking_clients(collector, inventory)
     inventory["desktops"] = [{"name": "new desktop"}]
     collector._record(m, inventory)
     assert collector.version == version
-    assert collector.raw("alpha")["inventory"]["desktops"] == [{"name": "new desktop"}]
+    assert collector.raw("fixture-machine")["inventory"]["desktops"] == [{"name": "new desktop"}]
 
 def test_retention_discards_removed_sources_and_unused_icons(collector):
-    m = add(collector)
+    # A machine that is not this one, since this machine's own row is never dropped.
+    m = add(collector, own=False)
     for n in range(12):
         collector._record(m, {"apps": [{"name": "notes", "icon": f"<svg>{n}</svg>"}]})
         assert len(collector.icons) == 1
@@ -78,21 +81,23 @@ def test_retention_discards_removed_sources_and_unused_icons(collector):
     assert len(list((collector.data_dir / "raw").glob("*.json"))) == 1
     collector._sync_workspaces([])
     collector._save()
-    assert collector.icons == {} and not collector.snapshot()["machines"]
+    # The removed machine and its icon go; this machine's own row stays, and it has nothing.
+    assert collector.icons == {}
+    assert [(row["name"], row["self"], row["apps"]) for row in collector.snapshot()["machines"]] == [("This machine", True, [])]
     assert not list((collector.data_dir / "raw").glob("*.json"))
     # An in-flight read from a removed machine cannot resurrect its source.
     collector._record(m, {"apps": [{"name": "stale"}]})
     assert collector.raw("alpha") is None
-    assert not json.loads((collector.data_dir / "state.json").read_text())["machines"]
+    assert [row["name"] for row in json.loads((collector.data_dir / "state.json").read_text())["machines"]] == ["This machine"]
 
 def test_saves_are_serialized_and_restart_is_consistent(collector, inventory):
     collector._record(add(collector), inventory)
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda _: collector._save(), range(30)))
     restored = Collector(collector.data_dir)
-    assert restored.machines["alpha"].apps == collector.machines["alpha"].apps
-    assert restored.machines["alpha"].status == mm.CONNECTING
-    assert restored.raw("alpha")["inventory"] == inventory
+    assert restored.machines["fixture-machine"].apps == collector.machines["fixture-machine"].apps
+    assert restored.machines["fixture-machine"].status == mm.CONNECTING
+    assert restored.raw("fixture-machine")["inventory"] == inventory
     assert not (collector.data_dir / "state.tmp").exists()
 
 def test_parallel_key_requests_generate_exactly_one_key(collector, monkeypatch):
@@ -182,10 +187,15 @@ def test_stream_emits_changes_membership_and_freshness(collector, inventory, mon
     name, update = event()
     assert name == "event: machines" and update["machines"][0]["apps"][0]["name"] == "new"
     name, fresh = event()
-    assert name == "event: fresh" and fresh["alpha"]["status"] == mm.READY
+    assert name == "event: fresh" and fresh["fixture-machine"]["status"] == mm.READY
+    # A machine that Studio stops listing drops out; this machine's own row never does.
+    collector._sync_workspaces([{"id": "agent-remote", "name": "beta", "state": "RUNNING"}])
     collector._sync_workspaces([])
-    name, update = event()
-    assert name == "event: machines" and update["names"] == []
+    names = []
+    while not names:
+        name, update = event()
+        names = update.get("names") or [] if name == "event: machines" else []
+    assert names == ["fixture-machine"]
     response.close()
 
 def test_tunnel_requests_correct_machine_and_forwards_shell(collector, monkeypatch):

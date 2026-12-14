@@ -10,7 +10,7 @@ slug = "machine-apps"
 title = "Machine Apps"
 description = "Index every app across your Imbue Studio workspaces, save external shared links, and open, copy, or scan QR codes from your phone or desktop."
 thumbnail = "template.svg"
-version = "v1"
+version = "v2"
 
 # How this template is DERIVED from the workspace it came from. An
 # update re-runs this recipe rather than diffing two repos, which is what

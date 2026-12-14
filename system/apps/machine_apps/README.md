@@ -6,6 +6,13 @@ Each workspace's shell already lists its apps and their share links (`GET /api/i
 
 The page paints immediately from cached lists (browser storage, then the server's saved state) and streams updates live over SSE. Switching to a workspace triggers a fresh poll right away.
 
+The page opens on **this workspace**, named by its own shell: the `workspace_name` that
+workspace's `GET /api/inventory` reports is what the picker shows, so a workspace Studio's
+list does not mention (a bottled one, or a list that has not caught up) still appears, first
+in the list, marked "this machine". Studio's list fills the name in only until the workspace's
+own shell has answered, and that answer wins. Only a workspace the user picks (or a
+`?machine=` in the address) moves the page off it.
+
 ## External tab
 
 Links to apps in someone else's workspace (a Studio share link a teammate sent you) can be pasted in and saved so they stay one click away. Open the **External** tab and paste into the input, or paste anywhere on the page outside a text box: every web address in the pasted text is saved newest first, and Studio share links are automatically named from the app slug in the address (`sample-survey-review-abcd1234.<workspace>.<account>.us1.personal-imbue.com` becomes "Sample Survey Review"). Click a saved link's name (or press `R` on a selected row) to rename it; clear the name to restore the default.

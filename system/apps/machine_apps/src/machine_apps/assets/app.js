@@ -59,8 +59,8 @@
 
   function applyState(state) {
     icons = { ...icons, ...(state.icons || {}) };
-    selfName = state.self || selfName;
     machines = new Map((state.machines || []).map((machine) => [machine.name, machine]));
+    selfName = state.self || thisMachine()?.name || selfName;
     if (state.externals) applyExternals(state.externals);
   }
 
@@ -89,6 +89,8 @@
     const names = update.names || [...machines.keys(), ...[...changed.keys()].filter((name) => !machines.has(name))];
     machines = new Map(names.filter((name) => changed.has(name) || machines.has(name))
       .map((name) => [name, changed.get(name) || machines.get(name)]));
+    // This machine may have been renamed by its own shell; the page follows the flag.
+    selfName = thisMachine()?.name || selfName;
   }
 
   function applyFreshness(update) {
@@ -123,8 +125,14 @@
 
   // The machine on screen: the one asked for, else this machine until the asked-for one is known.
   // Never overwrites the choice, so a machine named in the address survives the first paint.
+  // "This machine" is found by its own flag, not by a remembered name, so a rename (or a
+  // name Studio never told us) still lands the page on this machine.
+  function thisMachine() {
+    return [...machines.values()].find((machine) => machine.self) || machines.get(selfName) || null;
+  }
+
   function currentMachine() {
-    return machines.get(selected) || machines.get(selfName) || machines.values().next().value;
+    return machines.get(selected) || thisMachine() || machines.values().next().value;
   }
 
   // The workspace itself (the desktop) always shows, first; the apps every
